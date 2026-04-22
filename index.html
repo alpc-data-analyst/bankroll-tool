@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Bankroll Control Tool. Tracking cuantitativo de tu banca de apuestas deportivas. EV, Kelly, equity curve, drawdown. Local, privado, sin recomendaciones." />
+  <title>Bankroll Control Tool</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="bg-gradient" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#dashboard">
+        <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+        <span class="brand-text">
+          <span class="brand-name">Bankroll Control</span>
+          <span class="brand-sub" data-i18n="brand.sub">Tracking analítico de banca</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Secciones">
+        <a href="#dashboard" data-i18n="nav.dashboard">Dashboard</a>
+        <a href="#bets" data-i18n="nav.bets">Apuestas</a>
+        <a href="#widgets" data-i18n="nav.tools">Herramientas</a>
+        <a href="#breakdowns" data-i18n="nav.breakdowns">Análisis</a>
+        <a href="#data" data-i18n="nav.data">Datos</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="es">ES</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="hero">
+      <div class="hero-inner">
+        <span class="eyebrow" data-i18n="hero.eyebrow">Bankroll control</span>
+        <h1 class="hero-title">
+          <span data-i18n="hero.title.1">Tu banca,</span>
+          <span class="gradient-text" data-i18n="hero.title.2">en números honestos.</span>
+        </h1>
+        <p class="hero-sub" data-i18n="hero.sub">EV, Kelly, equity curve y drawdown. Sin tipsters, sin recomendaciones, sin bookmakers conectados. Solo tus datos, en tu navegador.</p>
+
+        <div class="hero-bancas">
+          <div class="banca-field">
+            <label for="bancaInicial" data-i18n="hero.bancaInicial">Banca inicial</label>
+            <div class="input-with-prefix">
+              <span class="prefix mono">€</span>
+              <input type="number" id="bancaInicial" min="0" step="0.01" value="1000" />
+            </div>
+          </div>
+          <div class="banca-field">
+            <label for="moneda" data-i18n="hero.moneda">Moneda</label>
+            <select id="moneda">
+              <option value="€">EUR (€)</option>
+              <option value="$">USD ($)</option>
+              <option value="£">GBP (£)</option>
+            </select>
+          </div>
+          <button type="button" class="btn-save-settings" id="saveSettings" data-i18n="hero.guardar">Guardar ajustes</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboard" class="section" aria-labelledby="dashboard-title">
+      <div class="section-head">
+        <h2 id="dashboard-title" data-i18n="dashboard.title">Dashboard</h2>
+        <div class="date-range" role="group" aria-label="Rango de fechas">
+          <button type="button" class="range-btn" data-range="7d">7d</button>
+          <button type="button" class="range-btn" data-range="30d">30d</button>
+          <button type="button" class="range-btn" data-range="90d">90d</button>
+          <button type="button" class="range-btn" data-range="ytd">YTD</button>
+          <button type="button" class="range-btn active" data-range="all" data-i18n="dashboard.range.all">Todo</button>
+        </div>
+      </div>
+
+      <div id="alertBanner" class="alert-banner hidden" role="alert" aria-live="polite"></div>
+
+      <div class="kpi-grid" aria-live="polite">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpi.banca">Banca actual</div>
+          <div class="kpi-value mono" id="kpiBanca">€1,000.00</div>
+          <div class="kpi-delta" id="kpiBancaDelta">+0.00%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">ROI</div>
+          <div class="kpi-value mono" id="kpiRoi">0.00%</div>
+          <div class="kpi-delta" data-i18n="kpi.roi.sub">Profit / stake total</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Yield</div>
+          <div class="kpi-value mono" id="kpiYield">0.00%</div>
+          <div class="kpi-delta" data-i18n="kpi.yield.sub">Profit / número de apuestas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpi.winrate">Win rate</div>
+          <div class="kpi-value mono" id="kpiWinrate">0.00%</div>
+          <div class="kpi-delta" id="kpiWinrateSub">0 / 0</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <div class="chart-head">
+          <h3 data-i18n="chart.title">Curva de equity</h3>
+          <div class="chart-legend">
+            <span class="legend-dot" style="background:#21d07a"></span><span data-i18n="chart.ath">ATH</span>
+            <span class="legend-dot" style="background:#ff5b5b"></span><span data-i18n="chart.dd">Drawdown máx.</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="equityChart"></canvas>
+          <div class="chart-empty" id="chartEmpty">
+            <i class="fa-solid fa-chart-area"></i>
+            <p data-i18n="chart.empty">Registra tu primera apuesta para ver la curva.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-stats">
+        <div class="ministat"><span class="ministat-label" data-i18n="stat.totalBets">Apuestas totales</span><span class="ministat-value mono" id="statTotalBets">0</span></div>
+        <div class="ministat"><span class="ministat-label" data-i18n="stat.avgStake">Stake medio</span><span class="ministat-value mono" id="statAvgStake">€0.00</span></div>
+        <div class="ministat"><span class="ministat-label" data-i18n="stat.avgOdds">Cuota media</span><span class="ministat-value mono" id="statAvgOdds">0.00</span></div>
+        <div class="ministat"><span class="ministat-label" data-i18n="stat.currentStreak">Racha actual</span><span class="ministat-value mono" id="statCurrentStreak">0</span></div>
+        <div class="ministat"><span class="ministat-label" data-i18n="stat.bestStreak">Mejor racha</span><span class="ministat-value mono" id="statBestStreak">0</span></div>
+        <div class="ministat"><span class="ministat-label" data-i18n="stat.worstStreak">Peor racha</span><span class="ministat-value mono" id="statWorstStreak">0</span></div>
+        <div class="ministat"><span class="ministat-label" data-i18n="stat.maxDD">Drawdown máx.</span><span class="ministat-value mono" id="statMaxDD">0.00%</span></div>
+        <div class="ministat"><span class="ministat-label" data-i18n="stat.profit">Profit total</span><span class="ministat-value mono" id="statProfit">€0.00</span></div>
+      </div>
+    </section>
+
+    <section id="bets" class="section" aria-labelledby="bets-title">
+      <div class="section-head">
+        <h2 id="bets-title" data-i18n="bets.title">Registro de apuestas</h2>
+        <button type="button" class="btn-primary" id="toggleBetForm">
+          <i class="fa-solid fa-plus"></i>
+          <span data-i18n="bets.new">Nueva apuesta</span>
+        </button>
+      </div>
+
+      <form id="betForm" class="bet-form hidden" autocomplete="off">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="betDate" data-i18n="form.date">Fecha</label>
+            <input type="date" id="betDate" required />
+          </div>
+          <div class="form-field">
+            <label for="betSport" data-i18n="form.sport">Deporte</label>
+            <select id="betSport" required>
+              <option value="Fútbol" data-i18n="sport.football">Fútbol</option>
+              <option value="Baloncesto" data-i18n="sport.basketball">Baloncesto</option>
+              <option value="Tenis" data-i18n="sport.tennis">Tenis</option>
+              <option value="NFL">NFL</option>
+              <option value="F1">F1</option>
+              <option value="Otros" data-i18n="sport.other">Otros</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="betEvent" data-i18n="form.event">Evento</label>
+            <input type="text" id="betEvent" placeholder="Real Madrid vs Barcelona" maxlength="120" required />
+          </div>
+          <div class="form-field">
+            <label for="betMarket" data-i18n="form.market">Mercado</label>
+            <input type="text" id="betMarket" placeholder="1X2, Over 2.5, etc." maxlength="80" required />
+          </div>
+          <div class="form-field">
+            <label for="betSelection" data-i18n="form.selection">Selección</label>
+            <input type="text" id="betSelection" placeholder="Real Madrid" maxlength="80" required />
+          </div>
+          <div class="form-field">
+            <label for="betOdds" data-i18n="form.odds">Cuota (decimal)</label>
+            <input type="number" id="betOdds" min="1.01" step="0.01" placeholder="1.85" required />
+          </div>
+          <div class="form-field">
+            <label for="betStake" data-i18n="form.stake">Stake</label>
+            <input type="number" id="betStake" min="0.01" step="0.01" placeholder="20" required />
+          </div>
+          <div class="form-field">
+            <label for="betProb" data-i18n="form.prob">Probabilidad estimada (%)</label>
+            <input type="number" id="betProb" min="0" max="100" step="0.1" placeholder="opcional" />
+          </div>
+          <div class="form-field">
+            <label for="betOutcome" data-i18n="form.outcome">Resultado</label>
+            <select id="betOutcome" required>
+              <option value="Pending" data-i18n="outcome.pending">Pendiente</option>
+              <option value="Win" data-i18n="outcome.win">Ganada</option>
+              <option value="Loss" data-i18n="outcome.loss">Perdida</option>
+              <option value="Void" data-i18n="outcome.void">Anulada</option>
+            </select>
+          </div>
+          <div class="form-field form-field-wide">
+            <label for="betNotes" data-i18n="form.notes">Notas</label>
+            <textarea id="betNotes" rows="2" maxlength="280" placeholder="opcional"></textarea>
+          </div>
+        </div>
+
+        <div id="formWarnings" class="form-warnings" aria-live="polite"></div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" id="cancelBet" data-i18n="form.cancel">Cancelar</button>
+          <button type="submit" class="btn-primary" id="submitBet">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span data-i18n="form.save">Guardar apuesta</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="filters">
+        <div class="filter-field">
+          <label for="filterSport" data-i18n="filter.sport">Deporte</label>
+          <select id="filterSport">
+            <option value="" data-i18n="filter.all">Todos</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filterOutcome" data-i18n="filter.outcome">Resultado</label>
+          <select id="filterOutcome">
+            <option value="" data-i18n="filter.all">Todos</option>
+            <option value="Win" data-i18n="outcome.win">Ganada</option>
+            <option value="Loss" data-i18n="outcome.loss">Perdida</option>
+            <option value="Void" data-i18n="outcome.void">Anulada</option>
+            <option value="Pending" data-i18n="outcome.pending">Pendiente</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filterFrom" data-i18n="filter.from">Desde</label>
+          <input type="date" id="filterFrom" />
+        </div>
+        <div class="filter-field">
+          <label for="filterTo" data-i18n="filter.to">Hasta</label>
+          <input type="date" id="filterTo" />
+        </div>
+        <button type="button" class="btn-ghost" id="clearFilters" data-i18n="filter.clear">Limpiar filtros</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="bets-table" id="betsTable">
+          <thead>
+            <tr>
+              <th scope="col" data-sort="date" data-i18n="th.date">Fecha <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-sort="sport" data-i18n="th.sport">Deporte <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-sort="event" data-i18n="th.event">Evento <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-sort="market" data-i18n="th.market">Mercado <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-sort="selection" data-i18n="th.selection">Selección <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-sort="odds" data-i18n="th.odds">Cuota <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-sort="stake" data-i18n="th.stake">Stake <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-sort="prob" data-i18n="th.prob">Prob.</th>
+              <th scope="col" data-sort="ev" data-i18n="th.ev">EV</th>
+              <th scope="col" data-sort="outcome" data-i18n="th.outcome">Resultado <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-sort="profit" data-i18n="th.profit">Profit <i class="fa-solid fa-sort"></i></th>
+              <th scope="col" data-i18n="th.actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="betsTbody"></tbody>
+        </table>
+        <div id="tableEmpty" class="table-empty">
+          <i class="fa-solid fa-receipt"></i>
+          <p data-i18n="table.empty">Sin apuestas registradas todavía.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="widgets" class="section" aria-labelledby="widgets-title">
+      <h2 id="widgets-title" data-i18n="widgets.title">Herramientas</h2>
+
+      <div class="widgets-grid">
+
+        <div class="widget-card">
+          <div class="widget-head">
+            <h3><i class="fa-solid fa-calculator"></i> <span data-i18n="evkelly.title">EV y Kelly</span></h3>
+          </div>
+          <div class="widget-body">
+            <div class="form-grid compact">
+              <div class="form-field">
+                <label for="evOdds" data-i18n="evkelly.odds">Cuota decimal</label>
+                <input type="number" id="evOdds" min="1.01" step="0.01" placeholder="2.00" />
+              </div>
+              <div class="form-field">
+                <label for="evProb" data-i18n="evkelly.prob">Probabilidad estimada (%)</label>
+                <input type="number" id="evProb" min="0" max="100" step="0.1" placeholder="55" />
+              </div>
+              <div class="form-field">
+                <label for="evBanca" data-i18n="evkelly.banca">Banca (€)</label>
+                <input type="number" id="evBanca" min="0" step="0.01" placeholder="1000" />
+              </div>
+            </div>
+
+            <div class="evkelly-outputs mono" aria-live="polite">
+              <div class="evk-row"><span class="evk-label" data-i18n="evk.probImp">Prob. implícita</span><span class="evk-val" id="evkProbImp">,</span></div>
+              <div class="evk-row"><span class="evk-label" data-i18n="evk.edge">Edge</span><span class="evk-val" id="evkEdge">,</span></div>
+              <div class="evk-row"><span class="evk-label" data-i18n="evk.evUnit">EV por euro</span><span class="evk-val" id="evkEvUnit">,</span></div>
+              <div class="evk-row evk-separator"></div>
+              <div class="evk-row"><span class="evk-label">Kelly (100%)</span><span class="evk-val" id="evkKelly">,</span></div>
+              <div class="evk-row"><span class="evk-label">1/2 Kelly</span><span class="evk-val" id="evkKellyHalf">,</span></div>
+              <div class="evk-row"><span class="evk-label">1/4 Kelly</span><span class="evk-val" id="evkKellyQuarter">,</span></div>
+            </div>
+
+            <p class="widget-note" data-i18n="evkelly.note">Kelly fraccionado (1/2 o 1/4) reduce la varianza y es más robusto ante errores en tu estimación de probabilidad. El Kelly puro es matemáticamente óptimo solo si tu probabilidad es perfecta.</p>
+          </div>
+        </div>
+
+        <div class="widget-card">
+          <div class="widget-head">
+            <h3><i class="fa-solid fa-right-left"></i> <span data-i18n="odds.title">Conversor de cuotas</span></h3>
+          </div>
+          <div class="widget-body">
+            <div class="form-grid compact">
+              <div class="form-field">
+                <label for="oddDec" data-i18n="odds.decimal">Decimal</label>
+                <input type="number" id="oddDec" min="1.01" step="0.01" placeholder="2.00" data-fmt="dec" />
+              </div>
+              <div class="form-field">
+                <label for="oddAm" data-i18n="odds.american">Americana</label>
+                <input type="number" id="oddAm" step="1" placeholder="+100" data-fmt="am" />
+              </div>
+              <div class="form-field">
+                <label for="oddFrac" data-i18n="odds.fractional">Fraccional</label>
+                <input type="text" id="oddFrac" placeholder="1/1" data-fmt="frac" />
+              </div>
+              <div class="form-field">
+                <label for="oddProb" data-i18n="odds.impProb">Prob. implícita (%)</label>
+                <input type="number" id="oddProb" min="0.01" max="99.99" step="0.01" placeholder="50" data-fmt="prob" />
+              </div>
+            </div>
+            <p class="widget-note" data-i18n="odds.note">Escribe en cualquier campo. Los otros tres se actualizan en tiempo real.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="breakdowns" class="section" aria-labelledby="breakdowns-title">
+      <h2 id="breakdowns-title" data-i18n="breakdowns.title">Análisis por categoría</h2>
+
+      <div class="breakdowns-grid">
+        <div class="breakdown-card">
+          <h3 data-i18n="breakdowns.sport">Por deporte</h3>
+          <div class="table-wrap small">
+            <table class="breakdown-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="bk.sport">Deporte</th>
+                  <th scope="col" data-i18n="bk.bets">Apuestas</th>
+                  <th scope="col" data-i18n="bk.roi">ROI</th>
+                  <th scope="col" data-i18n="bk.yield">Yield</th>
+                  <th scope="col" data-i18n="bk.wr">Win rate</th>
+                </tr>
+              </thead>
+              <tbody id="breakdownSportBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="breakdown-card">
+          <h3 data-i18n="breakdowns.odds">Por rango de cuotas</h3>
+          <div class="table-wrap small">
+            <table class="breakdown-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="bk.range">Rango</th>
+                  <th scope="col" data-i18n="bk.bets">Apuestas</th>
+                  <th scope="col" data-i18n="bk.roi">ROI</th>
+                  <th scope="col" data-i18n="bk.yield">Yield</th>
+                  <th scope="col" data-i18n="bk.wr">Win rate</th>
+                </tr>
+              </thead>
+              <tbody id="breakdownOddsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="data" class="section" aria-labelledby="data-title">
+      <h2 id="data-title" data-i18n="data.title">Datos</h2>
+
+      <div class="data-grid">
+        <div class="data-card">
+          <h3><i class="fa-solid fa-file-export"></i> <span data-i18n="data.export">Exportar</span></h3>
+          <p data-i18n="data.exportDesc">Descarga tu historial completo. Úsalo como backup o para analizar en Excel.</p>
+          <div class="data-actions">
+            <button type="button" class="btn-primary" id="exportCsv">CSV</button>
+            <button type="button" class="btn-primary" id="exportJson">JSON</button>
+          </div>
+        </div>
+
+        <div class="data-card">
+          <h3><i class="fa-solid fa-file-import"></i> <span data-i18n="data.import">Importar</span></h3>
+          <p data-i18n="data.importDesc">Carga un CSV o JSON generado antes. Se validan las columnas requeridas antes de añadir.</p>
+          <div class="data-actions">
+            <label class="btn-primary">
+              <input type="file" id="importFile" accept=".csv,.json" hidden />
+              <span data-i18n="data.choose">Seleccionar archivo</span>
+            </label>
+            <span class="import-status mono" id="importStatus"></span>
+          </div>
+        </div>
+
+        <div class="data-card">
+          <h3><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="data.reset">Reset total</span></h3>
+          <p data-i18n="data.resetDesc">Borra todas las apuestas y vuelve a la banca inicial. Irreversible.</p>
+          <div class="data-actions">
+            <button type="button" class="btn-danger" id="resetAll" data-i18n="data.resetBtn">Reset total</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="disclaimer" data-i18n="footer.disclaimer">Tool de tracking y análisis. No es asesoramiento financiero ni de apuestas. Juega con responsabilidad. +18.</p>
+      <p class="credits">
+        <span data-i18n="footer.made">Hecho por</span>
+        <a href="https://github.com/alpc-data-analyst" target="_blank" rel="noopener">Antonio Luis Pérez</a>
+        · <a href="https://www.jugarbien.es/" target="_blank" rel="noopener" data-i18n="footer.help">Ayuda sobre juego</a>
+      </p>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop hidden" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="modal">
+      <h2 id="welcomeTitle" data-i18n="welcome.title">Bienvenido</h2>
+      <p data-i18n="welcome.p1">Esta herramienta es solo para tracking y análisis de tu banca de apuestas.</p>
+      <ul>
+        <li data-i18n="welcome.li1">No es asesoramiento financiero ni de apuestas.</li>
+        <li data-i18n="welcome.li2">Tus datos viven solo en este navegador. Nada se envía a ningún servidor.</li>
+        <li data-i18n="welcome.li3">No damos picks, recomendaciones ni conectamos con bookmakers.</li>
+        <li data-i18n="welcome.li4">Juega con responsabilidad. +18.</li>
+      </ul>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="welcomeOk" data-i18n="welcome.ok">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal">
+      <h2 id="confirmTitle" data-i18n="confirm.title">¿Seguro?</h2>
+      <p id="confirmMsg" data-i18n="confirm.msg">Esta acción no se puede deshacer.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="confirmCancel" data-i18n="confirm.cancel">Cancelar</button>
+        <button type="button" class="btn-danger" id="confirmOk" data-i18n="confirm.ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="script.js" defer></script>
+</body>
+</html>

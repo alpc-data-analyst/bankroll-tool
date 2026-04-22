@@ -1,0 +1,36 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node (just in case we add dev tooling later)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Local env
+.env
+.env.local
+
+# Build artifacts (not used, but defensive)
+dist/
+build/
+.cache/
+
+# Logs
+*.log
+
+# User data (never commit exports)
+*.csv
+*.json
+!package.json
+!package-lock.json
