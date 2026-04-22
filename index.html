@@ -8,8 +8,10 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" /></noscript>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -188,7 +190,13 @@
             <input type="number" id="betStake" min="0.01" step="0.01" placeholder="20" required />
           </div>
           <div class="form-field">
-            <label for="betProb" data-i18n="form.prob">Probabilidad estimada (%)</label>
+            <label for="betProb">
+              <span data-i18n="form.prob">Probabilidad estimada (%)</span>
+              <button type="button" class="label-helper" id="openEstimator" title="Abrir estimador">
+                <i class="fa-solid fa-flask"></i>
+                <span data-i18n="form.prob.help">estimar</span>
+              </button>
+            </label>
             <input type="number" id="betProb" min="0" max="100" step="0.1" placeholder="opcional" />
           </div>
           <div class="form-field">
@@ -338,6 +346,86 @@
           </div>
         </div>
 
+        <div class="widget-card widget-wide" id="estimatorWidget">
+          <div class="widget-head">
+            <h3><i class="fa-solid fa-flask"></i> <span data-i18n="est.title">Estimador de probabilidad</span></h3>
+          </div>
+          <div class="widget-body">
+            <div class="tab-toggle" role="tablist">
+              <button type="button" class="tab-btn active" data-tab="devig" role="tab" aria-selected="true" data-i18n="est.tab.devig">Cuotas justas (devig)</button>
+              <button type="button" class="tab-btn" data-tab="ai" role="tab" aria-selected="false" data-i18n="est.tab.ai">Prompt para IA</button>
+            </div>
+
+            <div class="tab-panel active" data-panel="devig" role="tabpanel">
+              <p class="widget-note" data-i18n="est.devig.intro">Introduce las cuotas que dan 2 o 3 bookies distintos al mismo partido. El tool calcula la probabilidad "justa" eliminando el margen. Cuanto más cerca del 100%, menos margen tiene el bookie.</p>
+              <div class="radio-group">
+                <label><input type="radio" name="devigMode" value="2" checked /> <span data-i18n="est.2way">2 vías (tenis, moneyline)</span></label>
+                <label><input type="radio" name="devigMode" value="3" /> <span data-i18n="est.3way">3 vías (1X2)</span></label>
+              </div>
+              <div class="form-grid compact">
+                <div class="form-field">
+                  <label for="devigA" data-i18n="est.oddsA">Cuota A</label>
+                  <input type="number" id="devigA" min="1.01" step="0.01" placeholder="2.10" />
+                </div>
+                <div class="form-field" id="devigFieldC">
+                  <label for="devigC" data-i18n="est.oddsC">Cuota empate (X)</label>
+                  <input type="number" id="devigC" min="1.01" step="0.01" placeholder="3.40" />
+                </div>
+                <div class="form-field">
+                  <label for="devigB" data-i18n="est.oddsB">Cuota B</label>
+                  <input type="number" id="devigB" min="1.01" step="0.01" placeholder="1.80" />
+                </div>
+              </div>
+              <div class="devig-outputs" id="devigOutputs" aria-live="polite"></div>
+            </div>
+
+            <div class="tab-panel" data-panel="ai" role="tabpanel" hidden>
+              <p class="widget-note" data-i18n="est.ai.intro">Genera un prompt estructurado y pégalo en tu IA preferida (ChatGPT, Claude, Gemini). Devuelve la probabilidad aquí manualmente.</p>
+              <div class="form-grid compact">
+                <div class="form-field">
+                  <label for="aiEvent" data-i18n="est.ai.event">Evento</label>
+                  <input type="text" id="aiEvent" placeholder="Real Madrid vs Barcelona" maxlength="120" />
+                </div>
+                <div class="form-field">
+                  <label for="aiMarket" data-i18n="est.ai.market">Mercado</label>
+                  <input type="text" id="aiMarket" placeholder="1X2" maxlength="80" />
+                </div>
+                <div class="form-field">
+                  <label for="aiSelection" data-i18n="est.ai.selection">Selección</label>
+                  <input type="text" id="aiSelection" placeholder="Real Madrid" maxlength="80" />
+                </div>
+                <div class="form-field">
+                  <label for="aiDate" data-i18n="est.ai.date">Fecha</label>
+                  <input type="date" id="aiDate" />
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="aiPrompt" data-i18n="est.ai.prompt">Prompt generado</label>
+                <textarea id="aiPrompt" rows="7" readonly></textarea>
+              </div>
+              <div class="ai-actions">
+                <button type="button" class="btn-primary" id="aiCopyBtn">
+                  <i class="fa-solid fa-copy"></i>
+                  <span data-i18n="est.ai.copy">Copiar prompt</span>
+                </button>
+                <button type="button" class="btn-ghost" id="aiFillFromForm">
+                  <i class="fa-solid fa-arrow-down"></i>
+                  <span data-i18n="est.ai.fill">Rellenar desde apuesta</span>
+                </button>
+                <a class="btn-ghost" href="https://claude.ai/new" target="_blank" rel="noopener">
+                  <i class="fa-solid fa-up-right-from-square"></i>
+                  Claude
+                </a>
+                <a class="btn-ghost" href="https://chat.openai.com" target="_blank" rel="noopener">
+                  <i class="fa-solid fa-up-right-from-square"></i>
+                  ChatGPT
+                </a>
+              </div>
+              <p class="widget-note ai-disclaimer" data-i18n="est.ai.disclaimer">Las IAs no son fiables estimando probabilidades exactas de partidos concretos. Úsalo como punto de partida, nunca como verdad. Contrasta siempre con cuotas devig o con tu propio modelo.</p>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
@@ -460,7 +548,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>

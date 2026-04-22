@@ -73,6 +73,7 @@
       "form.odds": "Cuota (decimal)",
       "form.stake": "Stake",
       "form.prob": "Probabilidad estimada (%)",
+      "form.prob.help": "estimar",
       "form.outcome": "Resultado",
       "form.notes": "Notas",
       "form.cancel": "Cancelar",
@@ -125,6 +126,35 @@
       "odds.fractional": "Fraccional",
       "odds.impProb": "Prob. implícita (%)",
       "odds.note": "Escribe en cualquier campo. Los otros tres se actualizan en tiempo real.",
+
+      "est.title": "Estimador de probabilidad",
+      "est.tab.devig": "Cuotas justas (devig)",
+      "est.tab.ai": "Prompt para IA",
+      "est.devig.intro": "Introduce las cuotas que dan 2 o 3 bookies distintos al mismo mercado. El tool calcula la probabilidad \"justa\" eliminando el margen. Cuanto más cerca del 100%, menor margen tiene el bookie.",
+      "est.2way": "2 vías (tenis, moneyline)",
+      "est.3way": "3 vías (1X2)",
+      "est.oddsA": "Cuota A",
+      "est.oddsB": "Cuota B",
+      "est.oddsC": "Cuota empate (X)",
+      "est.margin": "Margen del bookie:",
+      "est.implied": "Implícita",
+      "est.fair": "Justa",
+      "est.use": "Usar",
+      "est.empty": "Introduce al menos las cuotas A y B para calcular.",
+      "est.ai.intro": "Genera un prompt estructurado y pégalo en tu IA preferida. Devuelve la probabilidad aquí manualmente.",
+      "est.ai.event": "Evento",
+      "est.ai.market": "Mercado",
+      "est.ai.selection": "Selección",
+      "est.ai.date": "Fecha",
+      "est.ai.prompt": "Prompt generado",
+      "est.ai.copy": "Copiar prompt",
+      "est.ai.fill": "Rellenar desde apuesta",
+      "est.ai.disclaimer": "Las IAs no son fiables estimando probabilidades exactas de partidos concretos. Úsalo como punto de partida, nunca como verdad. Contrasta siempre con cuotas devig o con tu propio modelo.",
+      "toast.copied": "Prompt copiado al portapapeles",
+      "toast.copyFail": "No se pudo copiar. Selecciónalo manualmente.",
+      "toast.probUsed": "Probabilidad aplicada a la apuesta",
+      "toast.noBetFields": "Rellena el formulario de apuesta primero",
+
 
       "breakdowns.title": "Análisis por categoría",
       "breakdowns.sport": "Por deporte",
@@ -230,6 +260,7 @@
       "form.odds": "Decimal odds",
       "form.stake": "Stake",
       "form.prob": "Estimated probability (%)",
+      "form.prob.help": "estimate",
       "form.outcome": "Outcome",
       "form.notes": "Notes",
       "form.cancel": "Cancel",
@@ -282,6 +313,35 @@
       "odds.fractional": "Fractional",
       "odds.impProb": "Implied prob. (%)",
       "odds.note": "Type in any field. The other three update in real time.",
+
+      "est.title": "Probability estimator",
+      "est.tab.devig": "Fair odds (devig)",
+      "est.tab.ai": "AI prompt",
+      "est.devig.intro": "Enter the odds two or three different bookies give on the same market. The tool computes the \"fair\" probability by removing the margin. The closer to 100%, the lower the bookie's margin.",
+      "est.2way": "2-way (tennis, moneyline)",
+      "est.3way": "3-way (1X2)",
+      "est.oddsA": "Odds A",
+      "est.oddsB": "Odds B",
+      "est.oddsC": "Draw odds (X)",
+      "est.margin": "Bookie margin:",
+      "est.implied": "Implied",
+      "est.fair": "Fair",
+      "est.use": "Use",
+      "est.empty": "Enter at least odds A and B to compute.",
+      "est.ai.intro": "Generate a structured prompt and paste it into your favorite AI. Bring the probability back here manually.",
+      "est.ai.event": "Event",
+      "est.ai.market": "Market",
+      "est.ai.selection": "Selection",
+      "est.ai.date": "Date",
+      "est.ai.prompt": "Generated prompt",
+      "est.ai.copy": "Copy prompt",
+      "est.ai.fill": "Fill from bet",
+      "est.ai.disclaimer": "LLMs are not reliable at estimating exact probabilities of specific matches. Use them as a starting point, never as truth. Always cross-check with devig odds or your own model.",
+      "toast.copied": "Prompt copied to clipboard",
+      "toast.copyFail": "Could not copy. Select it manually.",
+      "toast.probUsed": "Probability applied to the bet",
+      "toast.noBetFields": "Fill the bet form first",
+
 
       "breakdowns.title": "Breakdowns",
       "breakdowns.sport": "By sport",
@@ -1190,6 +1250,187 @@
   }
 
   /* ========================================================================
+     Probability estimator: devig + AI prompt
+     ======================================================================== */
+
+  function setupEstimator() {
+    const tabBtns = $$('#estimatorWidget .tab-btn');
+    const panels = $$('#estimatorWidget .tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+        panels.forEach(p => { p.classList.remove('active'); p.hidden = true; });
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        const target = $(`#estimatorWidget .tab-panel[data-panel="${btn.dataset.tab}"]`);
+        if (target) { target.classList.add('active'); target.hidden = false; }
+        if (btn.dataset.tab === 'ai') renderAiPrompt();
+      });
+    });
+
+    const modeRadios = $$('input[name="devigMode"]');
+    modeRadios.forEach(r => r.addEventListener('change', () => {
+      const mode = document.querySelector('input[name="devigMode"]:checked').value;
+      $("#devigFieldC").style.display = mode === "3" ? "" : "none";
+      renderDevig();
+    }));
+    $("#devigFieldC").style.display = "none";
+
+    ["#devigA", "#devigB", "#devigC"].forEach(sel => {
+      $(sel).addEventListener("input", renderDevig);
+    });
+
+    ["#aiEvent", "#aiMarket", "#aiSelection", "#aiDate"].forEach(sel => {
+      $(sel).addEventListener("input", renderAiPrompt);
+    });
+
+    $("#aiCopyBtn").addEventListener("click", copyAiPrompt);
+    $("#aiFillFromForm").addEventListener("click", fillAiFromBetForm);
+
+    $("#openEstimator").addEventListener("click", () => {
+      const w = $("#estimatorWidget");
+      w.scrollIntoView({ behavior: "smooth", block: "start" });
+      w.style.boxShadow = "0 0 0 2px var(--violet)";
+      setTimeout(() => { w.style.boxShadow = ""; }, 1400);
+    });
+
+    renderDevig();
+    renderAiPrompt();
+  }
+
+  function renderDevig() {
+    const mode = document.querySelector('input[name="devigMode"]:checked').value;
+    const a = num($("#devigA").value);
+    const b = num($("#devigB").value);
+    const c = mode === "3" ? num($("#devigC").value) : null;
+    const box = $("#devigOutputs");
+
+    const validAB = a >= 1.01 && b >= 1.01;
+    const valid3 = mode !== "3" || (c !== null && c >= 1.01);
+
+    if (!validAB || !valid3) {
+      box.innerHTML = `<div class="devig-empty">${t("est.empty")}</div>`;
+      return;
+    }
+
+    const inv = [1 / a, 1 / b];
+    if (mode === "3") inv.push(1 / c);
+    const total = inv.reduce((s, x) => s + x, 0);
+    const margin = total - 1;
+
+    const labels = mode === "3" ? ["A", "X", "B"] : ["A", "B"];
+    const oddsArr = mode === "3" ? [a, c, b] : [a, b];
+    const probOrder = mode === "3" ? [inv[0], inv[2], inv[1]] : inv;
+
+    const rows = labels.map((lbl, i) => {
+      const raw = probOrder[i] * 100;
+      const fair = (probOrder[i] / total) * 100;
+      return `
+        <div class="devig-row">
+          <span class="devig-row-label">${lbl} <span class="mono" style="color:var(--text-dim)">@${oddsArr[i].toFixed(2)}</span></span>
+          <span class="devig-probs">
+            <span class="devig-raw mono">${raw.toFixed(2)}%</span>
+            <span class="devig-fair mono">${fair.toFixed(2)}%</span>
+          </span>
+          <button type="button" class="devig-use-btn" data-prob="${fair.toFixed(2)}">${t("est.use")}</button>
+        </div>
+      `;
+    }).join("");
+
+    const marginCls = margin < 0.03 ? "profit-up" : margin > 0.07 ? "profit-down" : "";
+    box.innerHTML = `
+      <div class="devig-margin">${t("est.margin")} <strong class="${marginCls}">${(margin * 100).toFixed(2)}%</strong></div>
+      ${rows}
+    `;
+
+    box.querySelectorAll(".devig-use-btn").forEach(btn => {
+      btn.addEventListener("click", () => useProb(btn.dataset.prob));
+    });
+  }
+
+  function useProb(value) {
+    if ($("#betForm").classList.contains("hidden")) openBetForm(null);
+    const input = $("#betProb");
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    updateFormWarnings();
+    toast(t("toast.probUsed"), "success");
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    input.focus();
+  }
+
+  function renderAiPrompt() {
+    const event = $("#aiEvent").value.trim();
+    const market = $("#aiMarket").value.trim();
+    const selection = $("#aiSelection").value.trim();
+    const date = $("#aiDate").value;
+    const isEs = currentLang === "es";
+
+    const esPrompt = `Actúa como analista deportivo profesional. Estima la probabilidad (de 0 a 100) de que ocurra este resultado:
+
+- Evento: ${event || "[sin rellenar]"}
+- Mercado: ${market || "[sin rellenar]"}
+- Selección: ${selection || "[sin rellenar]"}
+- Fecha: ${date || "[sin rellenar]"}
+
+Ten en cuenta: forma reciente de ambos contendientes, head-to-head, lesiones y bajas relevantes, motivación (qué se juegan), localía, descansos y carga de partidos, y cualquier contexto relevante que conozcas.
+
+Responde en este formato exacto, sin añadir nada más:
+PROBABILIDAD: [número 0-100]
+JUSTIFICACION: [1-2 frases]`;
+
+    const enPrompt = `Act as a professional sports analyst. Estimate the probability (0 to 100) that this outcome occurs:
+
+- Event: ${event || "[empty]"}
+- Market: ${market || "[empty]"}
+- Selection: ${selection || "[empty]"}
+- Date: ${date || "[empty]"}
+
+Consider: recent form of both contenders, head-to-head, injuries and relevant absences, motivation (what's at stake), home advantage, rest and fixture congestion, and any relevant context you know.
+
+Reply in this exact format, nothing else:
+PROBABILITY: [0-100 number]
+JUSTIFICATION: [1-2 sentences]`;
+
+    $("#aiPrompt").value = isEs ? esPrompt : enPrompt;
+  }
+
+  async function copyAiPrompt() {
+    const text = $("#aiPrompt").value;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = $("#aiPrompt");
+        ta.removeAttribute("readonly");
+        ta.select();
+        document.execCommand("copy");
+        ta.setAttribute("readonly", "");
+        window.getSelection().removeAllRanges();
+      }
+      toast(t("toast.copied"), "success");
+    } catch (err) {
+      toast(t("toast.copyFail"), "error");
+    }
+  }
+
+  function fillAiFromBetForm() {
+    const event = $("#betEvent").value.trim();
+    const market = $("#betMarket").value.trim();
+    const selection = $("#betSelection").value.trim();
+    const date = $("#betDate").value;
+    if (!event && !market && !selection && !date) {
+      toast(t("toast.noBetFields"), "error");
+      return;
+    }
+    $("#aiEvent").value = event;
+    $("#aiMarket").value = market;
+    $("#aiSelection").value = selection;
+    $("#aiDate").value = date;
+    renderAiPrompt();
+  }
+
+  /* ========================================================================
      Import / Export
      ======================================================================== */
 
@@ -1318,6 +1559,8 @@
         localStorage.setItem(LANG_KEY, currentLang);
         render();
         renderEvKelly();
+        renderDevig();
+        renderAiPrompt();
       });
     });
 
@@ -1434,11 +1677,10 @@
     if ($("#betDate")) $("#betDate").value = today;
 
     setupOddsConverter();
+    setupEstimator();
     bindEvents();
-    render();
-    renderEvKelly();
-
     $("#evBanca").value = state.settings.bancaInicial;
+    render();
     renderEvKelly();
   }
 
